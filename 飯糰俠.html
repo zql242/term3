@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>飯糰俠 Onigiri Hero | 2026 Q1 戰略決策看板</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700;900&display=swap');
+        
+        :root {
+            --primary: #f97316;
+            --secondary: #0f172a;
+            --accent: #3b82f6;
+            --bg: #f8fafc;
+        }
+
+        body {
+            font-family: 'Noto Sans TC', sans-serif;
+            background-color: var(--bg);
+            color: var(--secondary);
+            overflow-x: hidden;
+            padding-top: 80px; /* 為固定導航留空 */
+        }
+
+        /* 頂部導航 Glassmorphism */
+        .top-nav {
+            background: rgba(15, 23, 42, 0.9);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 80px;
+            z-index: 1000;
+        }
+
+        .nav-link {
+            position: relative;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            color: #94a3b8;
+            font-weight: 700;
+        }
+
+        .nav-link:hover {
+            color: white;
+        }
+
+        .nav-link.active {
+            color: #f97316;
+        }
+
+        .nav-link.active::after {
+            content: '';
+            position: absolute;
+            bottom: -15px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 30px;
+            height: 4px;
+            background: #f97316;
+            border-radius: 10px;
+            box-shadow: 0 0 10px rgba(249, 115, 22, 0.5);
+        }
+
+        /* 內容區 */
+        .content-page { display: none; }
+        .content-page.active { display: block; animation: slideUp 0.5s cubic-bezier(0.16, 1, 0.3, 1); }
+
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .stat-card {
+            transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+            border: 1px solid rgba(0, 0, 0, 0.05);
+        }
+        .stat-card:hover { transform: translateY(-8px); box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1); }
+
+        .highlight-box {
+            display: inline-block;
+            background: linear-gradient(120deg, rgba(249, 115, 22, 0.1) 0%, rgba(249, 115, 22, 0.2) 100%);
+            border-left: 4px solid var(--primary);
+            padding: 2px 10px;
+            font-weight: 700;
+            color: var(--primary);
+            border-radius: 0 6px 6px 0;
+        }
+
+        /* SVG 動畫效果 */
+        .pulse-circle { animation: pulse 2s infinite; }
+        @keyframes pulse {
+            0% { transform: scale(1); opacity: 0.8; }
+            50% { transform: scale(1.2); opacity: 0.4; }
+            100% { transform: scale(1); opacity: 0.8; }
+        }
+
+        /* 隱藏捲軸但保留功能 */
+        ::-webkit-scrollbar { width: 4px; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+    </style>
+</head>
+<body class="bg-[#f8fafc]">
+
+    <!-- 頂部導航欄 -->
+    <header class="top-nav flex items-center px-6 md:px-12">
+        <div class="flex items-center gap-4 border-r border-slate-700 pr-8 mr-8">
+            <div class="w-10 h-10 bg-orange-500 rounded-xl flex items-center justify-center text-white text-xl font-black">俠</div>
+            <span class="hidden md:block text-white font-black text-xl tracking-tight">飯糰俠 Onigiri</span>
+        </div>
+
+        <nav class="flex items-center gap-6 md:gap-12">
+            <div onclick="showPage('overview')" id="btn-overview" class="nav-link active text-sm md:text-base">整體概覽</div>
+            <div onclick="showPage('micro')" id="btn-micro" class="nav-link text-sm md:text-base">微觀分析</div>
+            <div onclick="showPage('macro')" id="btn-macro" class="nav-link text-sm md:text-base">宏觀透視</div>
+            <div onclick="showPage('strategy')" id="btn-strategy" class="nav-link text-sm md:text-base">戰略建議</div>
+        </nav>
+
+        <div class="ml-auto flex items-center gap-4">
+            <div class="hidden lg:flex flex-col items-end mr-4">
+                <span class="text-[10px] text-slate-500 font-bold uppercase">管理中心</span>
+                <span class="text-xs text-slate-300 font-medium">系統同步中...</span>
+            </div>
+            <div class="w-10 h-10 rounded-full bg-slate-800 flex items-center justify-center text-slate-400">
+                <i class="fa-solid fa-bell"></i>
+            </div>
+        </div>
+    </header>
+
+    <!-- 主容器 -->
+    <main class="max-w-7xl mx-auto px-6 py-10">
+        
+        <!-- 頁面標題與狀態 -->
+        <div class="flex flex-col md:flex-row md:items-end justify-between mb-10 gap-4">
+            <div>
+                <p class="text-orange-500 font-black text-xs uppercase tracking-[0.2em] mb-2">Quarterly Strategic Report</p>
+                <h2 id="page-title" class="text-4xl font-black text-slate-900 leading-tight">整體經營概覽</h2>
+            </div>
+            <div class="flex items-center gap-4 bg-white p-2 pr-6 rounded-full shadow-sm border border-slate-100">
+                <div class="w-10 h-10 bg-emerald-50 text-emerald-600 rounded-full flex items-center justify-center">
+                    <i class="fa-solid fa-check"></i>
+                </div>
+                <div>
+                    <p class="text-[10px] text-slate-400 font-bold uppercase leading-none">數據來源</p>
+                    <p class="text-xs font-bold text-slate-700">2026 Q1 CSV 即時同步</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- 頁面 1: 整體概覽 -->
+        <section id="page-overview" class="content-page active">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-10">
+                <div class="stat-card bg-white p-8 rounded-[2rem]">
+                    <div class="flex justify-between items-start mb-4">
+                        <div class="w-12 h-12 bg-orange-100 text-orange-600 rounded-2xl flex items-center justify-center text-xl"><i class="fa-solid fa-wallet"></i></div>
+                        <span class="text-emerald-500 font-bold text-sm">+12.5%</span>
+                    </div>
+                    <p class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">Q1 總營收</p>
+                    <p class="text-3xl font-black text-slate-900">$432,580</p>
+                    <p class="text-xs text-slate-400 mt-4">目標額: $520,000</p>
+                    <div class="mt-2 w-full bg-slate-100 h-2 rounded-full">
+                        <div class="bg-orange-500 h-full rounded-full" style="width: 83%"></div>
+                    </div>
+                </div>
+                <div class="stat-card bg-white p-8 rounded-[2rem]">
+                    <div class="flex justify-between items-start mb-4">
+                        <div class="w-12 h-12 bg-blue-100 text-blue-600 rounded-2xl flex items-center justify-center text-xl"><i class="fa-solid fa-cart-shopping"></i></div>
+                        <span class="text-blue-500 font-bold text-sm">穩定</span>
+                    </div>
+                    <p class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">成交訂單</p>
+                    <p class="text-3xl font-black text-slate-900">12,450</p>
+                    <p class="text-xs text-slate-500 mt-4 font-bold italic">平均客單價: $34.7</p>
+                </div>
+                <div class="stat-card bg-white p-8 rounded-[2rem]">
+                    <div class="flex justify-between items-start mb-4">
+                        <div class="w-12 h-12 bg-emerald-100 text-emerald-600 rounded-2xl flex items-center justify-center text-xl"><i class="fa-solid fa-star"></i></div>
+                        <span class="text-emerald-500 font-bold text-sm">+0.2</span>
+                    </div>
+                    <p class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">顧客滿意度</p>
+                    <p class="text-3xl font-black text-slate-900">4.1 <span class="text-base text-slate-300">/ 5.0</span></p>
+                    <p class="text-xs text-slate-500 mt-4">超越 85% 同業水平</p>
+                </div>
+                <div class="stat-card bg-white p-8 rounded-[2rem]">
+                    <div class="flex justify-between items-start mb-4">
+                        <div class="w-12 h-12 bg-purple-100 text-purple-600 rounded-2xl flex items-center justify-center text-xl"><i class="fa-solid fa-route"></i></div>
+                        <span class="text-purple-500 font-bold text-sm">趨勢</span>
+                    </div>
+                    <p class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">外賣佔比</p>
+                    <p class="text-3xl font-black text-slate-900">42.5%</p>
+                    <p class="text-xs text-slate-500 mt-4 font-bold">雨天時飆升至 72%</p>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                <div class="lg:col-span-2 bg-white p-10 rounded-[2.5rem] shadow-sm">
+                    <div class="flex justify-between items-center mb-10">
+                        <h3 class="font-black text-xl">營收成長趨勢分析</h3>
+                        <select class="bg-slate-50 border-none text-xs font-bold p-3 rounded-xl ring-1 ring-slate-100">
+                            <option>按月展示 (Jan - Mar)</option>
+                            <option>按周展示</option>
+                        </select>
+                    </div>
+                    <div class="h-[400px]">
+                        <canvas id="chart-main-trend"></canvas>
+                    </div>
+                </div>
+                <div class="bg-slate-900 p-10 rounded-[2.5rem] text-white">
+                    <h3 class="font-black text-2xl mb-8 flex items-center gap-3">
+                        <i class="fa-solid fa-lightbulb text-orange-400"></i> 管理層摘要
+                    </h3>
+                    <div class="space-y-8">
+                        <div class="relative pl-6 border-l-2 border-orange-500/30">
+                            <div class="absolute -left-[5px] top-0 w-2 h-2 rounded-full bg-orange-500"></div>
+                            <h4 class="font-bold text-orange-400 text-sm mb-2">核心洞察：季節性轉型</h4>
+                            <p class="text-sm text-slate-400 leading-relaxed">
+                                Q1 受雨天影響較大，數據顯示雨天單筆金額較晴天高出 <span class="text-white font-bold">12%</span>。建議加大雨天時「外賣套餐」的推播力度。
+                            </p>
+                        </div>
+                        <div class="relative pl-6 border-l-2 border-emerald-500/30">
+                            <div class="absolute -left-[5px] top-0 w-2 h-2 rounded-full bg-emerald-500"></div>
+                            <h4 class="font-bold text-emerald-400 text-sm mb-2">目標達成預警</h4>
+                            <p class="text-sm text-slate-400 leading-relaxed">
+                                目前 83% 的進度略低於預期。缺口主要來自於 <span class="text-white font-bold">旺角店</span>。預計 5 月份導入自助櫃檯後將迎來反彈。
+                            </p>
+                        </div>
+                    </div>
+                    <button onclick="showPage('strategy')" class="mt-12 w-full py-5 bg-orange-500 hover:bg-orange-600 transition-all rounded-2xl font-black text-white shadow-lg shadow-orange-500/20">查看完整應對方案</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- 頁面 2: 微觀分析 -->
+        <section id="page-micro" class="content-page">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-10">
+                <div class="bg-white p-10 rounded-[2.5rem] shadow-sm">
+                    <h3 class="font-black text-xl mb-10">分店效能雷達圖 <span class="text-xs font-normal text-slate-400 ml-4">多維度指標對比</span></h3>
+                    <div class="h-[400px]">
+                        <canvas id="chart-store-radar"></canvas>
+                    </div>
+                </div>
+                <div class="space-y-6">
+                    <div class="bg-white p-8 rounded-[2rem] border-r-8 border-orange-500">
+                        <div class="flex justify-between items-center mb-4">
+                            <h4 class="text-2xl font-black">將軍澳店</h4>
+                            <span class="px-4 py-1 bg-orange-100 text-orange-600 rounded-full text-[10px] font-black uppercase">旗艦級標竿</span>
+                        </div>
+                        <p class="text-slate-500 text-sm mb-6">地區：西貢區 | 主要客群：36-45 歲家庭客</p>
+                        <div class="grid grid-cols-3 gap-4">
+                            <div class="text-center">
+                                <p class="text-[10px] text-slate-400 font-bold mb-1">Q1 營收</p>
+                                <p class="font-black text-slate-800">$136k</p>
+                            </div>
+                            <div class="text-center">
+                                <p class="text-[10px] text-slate-400 font-bold mb-1">滿意度</p>
+                                <p class="font-black text-emerald-500">4.5</p>
+                            </div>
+                            <div class="text-center">
+                                <p class="text-[10px] text-slate-400 font-bold mb-1">回客率</p>
+                                <p class="font-black text-slate-800">72%</p>
+                            </div>
+                        </div>
+                        <div class="mt-6 p-4 bg-slate-50 rounded-xl text-sm italic text-slate-600">
+                            「家庭客群在週末的表現非常強勁，應試行週末家庭分享餐。」
+                        </div>
+                    </div>
+
+                    <div class="bg-white p-8 rounded-[2rem] border-r-8 border-red-500">
+                        <div class="flex justify-between items-center mb-4">
+                            <h4 class="text-2xl font-black text-slate-800">旺角店</h4>
+                            <span class="px-4 py-1 bg-red-100 text-red-600 rounded-full text-[10px] font-black uppercase">營運效率預警</span>
+                        </div>
+                        <p class="text-slate-500 text-sm mb-6">地區：油尖旺 | 主要客群：18-25 歲年輕人</p>
+                        <div class="grid grid-cols-3 gap-4">
+                            <div class="text-center">
+                                <p class="text-[10px] text-slate-400 font-bold mb-1">Q1 營收</p>
+                                <p class="font-black text-slate-800">$52k</p>
+                            </div>
+                            <div class="text-center">
+                                <p class="text-[10px] text-slate-400 font-bold mb-1">滿意度</p>
+                                <p class="font-black text-red-500">3.7</p>
+                            </div>
+                            <div class="text-center">
+                                <p class="text-[10px] text-slate-400 font-bold mb-1">流失率</p>
+                                <p class="font-black text-red-600">22%</p>
+                            </div>
+                        </div>
+                        <div class="mt-6 p-4 bg-red-50 rounded-xl text-sm text-red-700">
+                            「排隊耗時過長是主要痛點。年輕客群對等待的容忍度極低。」
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SVG 交互氣候模型 -->
+            <div class="bg-slate-900 p-12 rounded-[3rem] text-white">
+                <div class="max-w-4xl mx-auto flex flex-col md:flex-row items-center justify-between gap-12">
+                    <div class="md:w-1/2">
+                        <h3 class="text-3xl font-black mb-6">雨天經營「超額收益」模型</h3>
+                        <p class="text-slate-400 leading-relaxed mb-8">
+                            當天氣轉向雨天時，雖然實體客流下降，但 <span class="highlight-box">外賣客單價</span> 卻提升了 15% 以上。這意味著我們需要更靈活的調度系統。
+                        </p>
+                        <div class="flex gap-4">
+                            <div class="bg-white/10 p-4 rounded-2xl flex-1 text-center border border-white/5">
+                                <p class="text-xs text-orange-400 font-bold mb-1">晴天主打</p>
+                                <p class="font-bold">凍飲 + 飯糰</p>
+                            </div>
+                            <div class="bg-white/10 p-4 rounded-2xl flex-1 text-center border border-white/5">
+                                <p class="text-xs text-blue-400 font-bold mb-1">雨天主打</p>
+                                <p class="font-bold">熱湯 + 加量餐</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="md:w-1/2 flex justify-center">
+                        <!-- 動態互動 SVG -->
+                        <svg width="240" height="240" viewBox="0 0 200 200">
+                            <!-- 雲朵 -->
+                            <path d="M50 140 Q50 110 80 110 Q90 90 120 90 Q150 90 150 120 Q170 120 170 140 Z" fill="#475569" class="animate-bounce" style="animation-duration: 4s"/>
+                            <!-- 雨滴 -->
+                            <line x1="70" y1="150" x2="65" y2="170" stroke="#3b82f6" stroke-width="3" stroke-linecap="round" class="animate-pulse">
+                                <animate attributeName="y1" values="150;180" dur="1s" repeatCount="indefinite" />
+                                <animate attributeName="y2" values="170;200" dur="1s" repeatCount="indefinite" />
+                            </line>
+                            <line x1="100" y1="150" x2="95" y2="170" stroke="#3b82f6" stroke-width="3" stroke-linecap="round">
+                                <animate attributeName="y1" values="150;180" dur="1.2s" repeatCount="indefinite" />
+                                <animate attributeName="y2" values="170;200" dur="1.2s" repeatCount="indefinite" />
+                            </line>
+                            <line x1="130" y1="150" x2="125" y2="170" stroke="#3b82f6" stroke-width="3" stroke-linecap="round">
+                                <animate attributeName="y1" values="150;180" dur="0.8s" repeatCount="indefinite" />
+                                <animate attributeName="y2" values="170;200" dur="0.8s" repeatCount="indefinite" />
+                            </line>
+                        </svg>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 頁面 3: 宏觀透視 -->
+        <section id="page-macro" class="content-page">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-10">
+                <div class="bg-white p-10 rounded-[2.5rem] shadow-sm">
+                    <h3 class="font-black text-xl mb-8">產品類別銷量佔比 (Sales Distribution)</h3>
+                    <div class="h-[350px]">
+                        <canvas id="chart-macro-donut"></canvas>
+                    </div>
+                </div>
+                <div class="bg-white p-10 rounded-[2.5rem] shadow-sm">
+                    <h3 class="font-black text-xl mb-8">SKU 競爭力矩陣 (銷量 vs 評分)</h3>
+                    <div class="h-[350px]">
+                        <canvas id="chart-sku-matrix"></canvas>
+                    </div>
+                    <div class="mt-6 flex justify-center gap-6">
+                        <span class="text-[10px] font-bold text-slate-400"><i class="fa-solid fa-circle text-orange-500 mr-1"></i> 明星產品</span>
+                        <span class="text-[10px] font-bold text-slate-400"><i class="fa-solid fa-circle text-blue-500 mr-1"></i> 穩定增長</span>
+                        <span class="text-[10px] font-bold text-slate-400"><i class="fa-solid fa-circle text-slate-300 mr-1"></i> 邊緣產品</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="mt-10 grid grid-cols-1 md:grid-cols-3 gap-8">
+                <div class="bg-orange-50 p-8 rounded-[2rem] border border-orange-100">
+                    <h4 class="font-black text-orange-600 mb-4">高增長產品類別</h4>
+                    <p class="text-sm text-slate-700 leading-relaxed font-bold underline mb-2">飲品系列 (+24%)</p>
+                    <p class="text-xs text-slate-500">主因：與飯糰組合成套餐後，加購率顯著提升。</p>
+                </div>
+                <div class="bg-blue-50 p-8 rounded-[2rem] border border-blue-100">
+                    <h4 class="font-black text-blue-600 mb-4">潛力產品類別</h4>
+                    <p class="text-sm text-slate-700 leading-relaxed font-bold underline mb-2">湯品系列</p>
+                    <p class="text-xs text-slate-500">儘管總額小，但在雨天、冬季有極強的利潤帶動作用。</p>
+                </div>
+                <div class="bg-slate-50 p-8 rounded-[2rem] border border-slate-200">
+                    <h4 class="font-black text-slate-500 mb-4">需調整類別</h4>
+                    <p class="text-sm text-slate-700 leading-relaxed font-bold underline mb-2">部分冷門小食</p>
+                    <p class="text-xs text-slate-500">滿意度低於平均，應考慮優化配方或汰換。</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- 頁面 4: 戰略建議 -->
+        <section id="page-strategy" class="content-page">
+            <div class="max-w-4xl mx-auto space-y-12">
+                <div class="flex gap-8 group">
+                    <div class="shrink-0 w-16 h-16 bg-slate-900 text-white rounded-2xl flex items-center justify-center font-black text-2xl group-hover:bg-orange-500 transition-colors">1</div>
+                    <div>
+                        <h4 class="text-2xl font-black mb-4">旺角店：數位化流程重構</h4>
+                        <p class="text-slate-600 leading-relaxed text-lg mb-6">
+                            面對 18-25 歲的年輕客群，<span class="highlight-box">「排隊」就是死亡</span>。必須在 Q2 導入至少兩台自助下單機，並在 Peak Hour 分設「快速取餐線」。
+                        </p>
+                        <div class="flex items-center gap-2 text-emerald-600 font-bold">
+                            <i class="fa-solid fa-chart-line"></i> 預期效益：客戶流失率降低 15%
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex gap-8 group">
+                    <div class="shrink-0 w-16 h-16 bg-slate-900 text-white rounded-2xl flex items-center justify-center font-black text-2xl group-hover:bg-blue-500 transition-colors">2</div>
+                    <div>
+                        <h4 class="text-2xl font-black mb-4">雨天動態營銷：湯品加購計畫</h4>
+                        <p class="text-slate-600 leading-relaxed text-lg mb-6">
+                            根據數據，雨天外送單的「溫暖感」需求極高。建議開發 <span class="highlight-box">「英雄雨天應急包」</span> (飯糰+味噌湯+暖暖包)，利用天氣作為轉換器。
+                        </p>
+                        <div class="flex items-center gap-2 text-emerald-600 font-bold">
+                            <i class="fa-solid fa-chart-line"></i> 預期效益：雨天平均客單價提升 $8 - $12
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex gap-8 group">
+                    <div class="shrink-0 w-16 h-16 bg-slate-900 text-white rounded-2xl flex items-center justify-center font-black text-2xl group-hover:bg-emerald-500 transition-colors">3</div>
+                    <div>
+                        <h4 class="text-2xl font-black mb-4">全線升級：36-45歲客群忠誠度</h4>
+                        <p class="text-slate-600 leading-relaxed text-lg mb-6">
+                            這一部分高淨值客群對 <span class="highlight-box">「品質與便利」</span> 的需求遠大於折扣。應推出「英雄月度通行證」，主打「免排隊」與「專屬職人現點現做」。
+                        </p>
+                        <div class="flex items-center gap-2 text-emerald-600 font-bold">
+                            <i class="fa-solid fa-chart-line"></i> 預期效益：提升高淨值用戶月回購頻次 25%
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <script>
+        let charts = {};
+
+        function showPage(pageId) {
+            // 切換視圖
+            document.querySelectorAll('.content-page').forEach(p => p.classList.remove('active'));
+            document.getElementById('page-' + pageId).classList.add('active');
+
+            // 切換導航樣式
+            document.querySelectorAll('.nav-link').forEach(n => n.classList.remove('active'));
+            document.getElementById('btn-' + pageId).classList.add('active');
+
+            // 更新標題
+            const titles = {
+                'overview': '整體經營概覽',
+                'micro': '分店微觀指標分析',
+                'macro': '產品與市場宏觀透視',
+                'strategy': '2026 Q2 戰略決策建議'
+            };
+            document.getElementById('page-title').innerText = titles[pageId];
+
+            // 渲染圖表
+            renderCharts(pageId);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function renderCharts(pageId) {
+            setTimeout(() => {
+                if (pageId === 'overview') initOverviewChart();
+                if (pageId === 'micro') initMicroChart();
+                if (pageId === 'macro') initMacroChart();
+            }, 100);
+        }
+
+        function initOverviewChart() {
+            const ctx = document.getElementById('chart-main-trend');
+            if (!ctx) return;
+            if (charts.overview) charts.overview.destroy();
+
+            const gradient = ctx.getContext('2d').createLinearGradient(0, 0, 0, 400);
+            gradient.addColorStop(0, 'rgba(249, 115, 22, 0.5)');
+            gradient.addColorStop(1, 'rgba(249, 115, 22, 0)');
+
+            charts.overview = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: ['一月 Jan', '二月 Feb', '三月 Mar'],
+                    datasets: [{
+                        label: '營收趨勢 (HK$)',
+                        data: [132450, 145200, 154930],
+                        borderColor: '#f97316',
+                        backgroundColor: gradient,
+                        fill: true,
+                        tension: 0.4,
+                        borderWidth: 6,
+                        pointRadius: 8,
+                        pointHoverRadius: 12,
+                        pointBackgroundColor: '#fff',
+                        pointBorderColor: '#f97316',
+                        pointBorderWidth: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        y: { 
+                            beginAtZero: false, 
+                            grid: { color: 'rgba(0,0,0,0.03)' },
+                            ticks: { callback: (val) => '$' + (val/1000) + 'k' }
+                        },
+                        x: { grid: { display: false } }
+                    }
+                }
+            });
+        }
+
+        function initMicroChart() {
+            const ctx = document.getElementById('chart-store-radar');
+            if (!ctx) return;
+            if (charts.radar) charts.radar.destroy();
+
+            charts.radar = new Chart(ctx, {
+                type: 'radar',
+                data: {
+                    labels: ['營收能力', '顧客滿意度', '外賣轉化', '新客獲取', '平均客單價'],
+                    datasets: [{
+                        label: '將軍澳店',
+                        data: [95, 90, 82, 88, 92],
+                        borderColor: '#f97316',
+                        backgroundColor: 'rgba(249, 115, 22, 0.2)',
+                        borderWidth: 3,
+                        pointRadius: 4
+                    }, {
+                        label: '旺角店',
+                        data: [65, 50, 40, 85, 60],
+                        borderColor: '#3b82f6',
+                        backgroundColor: 'rgba(59, 130, 246, 0.2)',
+                        borderWidth: 3,
+                        pointRadius: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        r: { 
+                            angleLines: { color: 'rgba(0,0,0,0.05)' },
+                            suggestMin: 0,
+                            suggestMax: 100,
+                            ticks: { display: false }
+                        }
+                    },
+                    plugins: { legend: { position: 'bottom' } }
+                }
+            });
+        }
+
+        function initMacroChart() {
+            const ctx1 = document.getElementById('chart-macro-donut');
+            if (ctx1) {
+                if (charts.donut) charts.donut.destroy();
+                charts.donut = new Chart(ctx1, {
+                    type: 'doughnut',
+                    data: {
+                        labels: ['飯糰類', '飲品類', '小食類', '湯品類'],
+                        datasets: [{
+                            data: [45, 30, 18, 7],
+                            backgroundColor: ['#f97316', '#3b82f6', '#10b981', '#6366f1'],
+                            hoverOffset: 20,
+                            borderWidth: 0
+                        }]
+                    },
+                    options: { 
+                        responsive: true, 
+                        maintainAspectRatio: false, 
+                        cutout: '70%', 
+                        plugins: { legend: { position: 'bottom', labels: { usePointStyle: true, padding: 30 } } } 
+                    }
+                });
+            }
+
+            const ctx2 = document.getElementById('chart-sku-matrix');
+            if (ctx2) {
+                if (charts.matrix) charts.matrix.destroy();
+                charts.matrix = new Chart(ctx2, {
+                    type: 'bubble',
+                    data: {
+                        datasets: [
+                            { label: '麻辣雞飯糰', data: [{ x: 88, y: 4.6, r: 25 }], backgroundColor: '#f97316' },
+                            { label: '熱奶茶', data: [{ x: 80, y: 4.2, r: 20 }], backgroundColor: '#3b82f6' },
+                            { label: '三文魚飯糰', data: [{ x: 65, y: 4.4, r: 18 }], backgroundColor: '#f97316' },
+                            { label: '凍檸茶', data: [{ x: 50, y: 3.8, r: 15 }], backgroundColor: '#3b82f6' },
+                            { label: '薯條', data: [{ x: 30, y: 3.5, r: 10 }], backgroundColor: '#10b981' }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: {
+                            x: { title: { display: true, text: '銷量權重 (%)' }, min: 0, max: 100 },
+                            y: { title: { display: true, text: '滿意度 (1-5)' }, min: 3, max: 5 }
+                        },
+                        plugins: { legend: { display: false } }
+                    }
+                });
+            }
+        }
+
+        // 初始化
+        window.onload = function() {
+            initOverviewChart();
+        };
+    </script>
+</body>
+</html>
